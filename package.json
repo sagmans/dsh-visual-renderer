@@ -1,11 +1,13 @@
 {
   "name": "@local/visual-renderer",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.2",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
   },
   "description": "Render Mermaid diagrams and SVG graphics inside DeepSeek Harness session transcripts.",
   "exports": {
@@ -15,6 +17,7 @@
     "./icon": "./icon.svg"
   },
   "files": [
+    "LICENSE",
     "index.js",
     "client.js",
     "cordis.patch.yml",
@@ -23,6 +26,13 @@
     "icon.svg",
     "README.md"
   ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.2.2-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-theme": ">=0.2.2-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-chat": ">=0.2.2-rc.1 <0.3.0-0"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -34,6 +44,16 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-theme",
         "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    },
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.1 <0.3.0-0",
+      "dshReleases": {
+        "0.2.2-rc.5": "compatible"
+      },
+      "profiles": [
+        "web",
+        "desktop"
       ]
     }
   },
@@ -50,6 +70,6 @@
     "smoke": "node scripts/check.mjs smoke"
   },
   "dependencies": {
-    "mermaid": "12.2.0"
+    "mermaid": "12.3.0"
   }
 }

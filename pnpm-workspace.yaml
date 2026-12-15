@@ -2,3 +2,9 @@
 minimumReleaseAge: 10080
 # Dependency code may not run install scripts implicitly.
 strictDepBuilds: true
+# Runtime DSH host and client peers come from the installed profile, never this lockfile.
+autoInstallPeers: false
+# Security floor for transitive dompurify advisories (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q).
+# Scoped to vulnerable versions so upstream releases pinning >=3.5.0 resolve untouched.
+overrides:
+  'dompurify@<3.5.0': '^3.5.0'
