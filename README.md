@@ -61,6 +61,25 @@ explains the boundaries and their limits.
 - Export, print, and copy-from-transcript use the Markdown source, not the
   rendered drawing.
 
+## Compatibility
+
+| Requirement | Value                                              |
+| ----------- | -------------------------------------------------- |
+| DSH range   | `>=0.2.2-rc.1 <0.3.0-0` (verified on `0.2.2-rc.5`) |
+| Profiles    | `web`, `desktop`                                   |
+| Node.js     | `>=22.12.0`                                        |
+
+DSH enforces `engines.dsh` before loading the bundle and refuses incompatible
+runtimes unless an explicit exact-version exemption is granted. See
+[package.json](package.json) for the authoritative manifest declarations.
+Runtime peers are supplied by the active DSH profile:
+
+- `@deepseek-ai/cordis` (`>=4.0.5 <4.2.0-0`)
+- `@deepseek-ai/dsh-host-webserver` (`>=0.2.2-rc.1 <0.3.0-0`)
+- `@deepseek-ai/dsh-client-locale` (`>=0.2.2-rc.1 <0.3.0-0`)
+- `@deepseek-ai/dsh-client-ui-theme` (`>=0.2.2-rc.1 <0.3.0-0`)
+- `@deepseek-ai/dsh-client-ui-chat` (`>=0.2.2-rc.1 <0.3.0-0`)
+
 ## Enable, disable, remove
 
 The plugin is one bundle row in the active profile. Toggle it in **Settings →
@@ -69,11 +88,26 @@ Host route and every drawing with it.
 
 ## Install from source
 
-Clone this repository and run `pnpm install --frozen-lockfile --ignore-scripts`
-with the pinned package-manager version. Then install the directory through the
-DSH plugin manager. Keep the checkout in place: a local installation links to
-this source. The package name stays unchanged so existing profiles can keep
-their registration.
+Clone this repository and install dependencies without lifecycle scripts using
+the pinned package manager:
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+```
+
+Then add the checkout directory to your target profile:
+
+```sh
+# Web profile
+dsh plugin --profile web add /path/to/dsh-visual-renderer
+
+# Desktop profile (open Desktop once to initialize it, then quit it first)
+dsh plugin --profile desktop add /path/to/dsh-visual-renderer
+```
+
+Keep the checkout in place: a local installation links to this directory. The
+package keeps the name `@local/visual-renderer` with `"private": true` (not
+published to npm) so existing profile registrations remain intact.
 
 ## Development
 
@@ -81,3 +115,8 @@ For setup, validation, local hooks, and browser proof, read
 [Development](https://github.com/sagmans/dsh-visual-renderer/blob/main/docs/DEVELOPMENT.md).
 For the Host/browser split and rendering lifecycle, read
 [Architecture](https://github.com/sagmans/dsh-visual-renderer/blob/main/docs/ARCHITECTURE.md).
+
+## License
+
+MIT License. See [LICENSE](LICENSE) and the bundled Mermaid notice in
+[vendor/LICENSE.mermaid](vendor/LICENSE.mermaid).

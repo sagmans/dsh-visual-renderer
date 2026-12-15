@@ -2,7 +2,11 @@
 
 ## Host and browser ownership
 
-[The manifest](../package.json) declares separate Host and browser exports.
+[The manifest](../package.json) declares separate Host and browser exports,
+the bounded DSH compatibility contract (`engines.dsh`, `dsh.compatibility`),
+and the runtime `peerDependencies` (`@deepseek-ai/cordis`,
+`@deepseek-ai/dsh-host-webserver`, and the injected Web client packages)
+supplied by the active profile.
 [The bundle patch](../cordis.patch.yml) joins both halves under one switch.
 This keeps asset availability and transcript enhancement within one lifetime.
 

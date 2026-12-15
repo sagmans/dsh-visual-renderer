@@ -2,8 +2,11 @@
 
 ## Setup and source authority
 
-Use the Node and package-manager requirements in [package.json](../package.json).
-Install dependencies without lifecycle scripts:
+Use the Node, DSH, and package-manager requirements in
+[package.json](../package.json).
+[The workspace policy](../pnpm-workspace.yaml) sets `autoInstallPeers: false`
+so DSH runtime peers stay out of this lockfile and resolve from the active DSH
+profile when linked. Install dependencies without lifecycle scripts:
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -36,7 +39,11 @@ Staged mode reads the selected index, not unrelated working-tree changes.
 An empty index produces no staged-source coverage.
 
 The gate covers syntax, static lint, format, JSON shape, locale-key parity,
-privacy patterns, exports, distribution, dependency bytes, and module registration.
+license alignment (`LICENSE` and `package.json`), bounded DSH range
+compatibility (`engines.dsh`, `dsh.compatibility`, and `<upper-0` ceilings),
+`peerDependencies` parity with `dsh.client.inject`, Host services, and
+`@deepseek-ai/*` references, privacy patterns, exports, distribution,
+dependency bytes, and module registration.
 It does not provide semantic JavaScript type checks without runtime declarations.
 Module smoke proves registration and the Host export, not browser behavior.
 
@@ -73,9 +80,12 @@ For comment-only changes, prove executable equivalence with a grammar-aware
 comparison. Token equality alone is insufficient when line breaks affect semantics.
 Keep temporary proof scripts and receipts outside the repository.
 
-For runtime changes, exercise the installed plugin in a local Web UI.
-Cover supported Mermaid and SVG fences plus unsupported or invalid source.
-Cover streaming revisions, source toggles, theme and locale changes, windowing,
-asset responses, timeout recovery, disablement, and disposal as relevant.
-Record the observed results and distinguish them from module smoke.
-The repository contains no dedicated unit-test suite.
+For runtime or manifest changes, exercise the installed plugin in a scratch DSH
+profile (never mutating live `~/.dsh/profiles/*`). Confirm zero compatibility
+warnings in `dsh plugin --profile <scratch> list` and verify incompatibility
+rejection against a mismatched runtime version. In the local Web UI, cover
+supported Mermaid and SVG fences plus unsupported or invalid source. Cover
+streaming revisions, source toggles, theme and locale changes, windowing, asset
+responses, timeout recovery, disablement, and disposal as relevant. Record the
+observed results and distinguish them from module smoke. The repository contains
+no dedicated unit-test suite.

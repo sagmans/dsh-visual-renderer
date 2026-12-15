@@ -57,12 +57,27 @@ The realm returns fixed errors rather than parser text.
 The controller reports language, source length, and error identity instead of source.
 The Host reports fixed asset paths rather than session data.
 
-[The manifest](../package.json) owns dependency pins and the distribution allowlist.
+[The manifest](../package.json) owns dependency pins, `license`, bounded DSH
+compatibility, runtime peers, and the distribution allowlist.
 [The lockfile](../pnpm-lock.yaml) owns resolved dependencies and integrity values.
-[The workspace policy](../pnpm-workspace.yaml) owns release-age and build policy.
-[The native gate](../scripts/check.mjs) owns the reviewed browser artifact hash.
+[The workspace policy](../pnpm-workspace.yaml) owns release-age, build policy,
+`autoInstallPeers: false`, and scoped transitive security floors (`overrides`).
+[The manifest validator](../scripts/lib/manifest.mjs) owns the reviewed browser
+artifact hash.
 A dependency update needs review of these sources together.
-Keep the dependency license notice in [the vendor notice](../vendor/LICENSE.mermaid).
+Keep the package license in [LICENSE](../LICENSE) and the dependency notice in
+[the vendor notice](../vendor/LICENSE.mermaid).
+
+The lockfile resolves `dompurify` at `>=3.5.0` to address
+`GHSA-hrxw-jjj6-2g2j` and `GHSA-qm7q-q8h9-jg8q`, while Mermaid's prebuilt UMD
+bundle (`mermaid/dist/mermaid.min.js`) embeds its own upstream copy (`3.4.17`
+in `mermaid@12.3.0`). Those two advisories require DOMPurify's
+`SAFE_FOR_TEMPLATES` mode and a client-side template engine reparsing nested
+`<form>` output; Mermaid does not enable `SAFE_FOR_TEMPLATES`, runs inside the
+opaque sandbox with `securityLevel: 'strict'` and `htmlLabels: false`, and
+every SVG crosses into the shell only through the parent allowlist sanitizer
+(which drops `<form>` and all HTML elements). Re-evaluate the pinned Mermaid
+release when upstream ships a UMD build bundling `dompurify >= 3.5.0`.
 
 Keep local paths, credentials, logs, screenshots, hooks, and development files out
 of distribution. Keep exports within the explicit distribution allowlist.

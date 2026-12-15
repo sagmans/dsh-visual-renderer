@@ -13,8 +13,13 @@ The Host serves one package asset. The browser owns the transcript enhancement.
   Keep the opaque Mermaid realm and the parent sanitizer as separate boundaries.
 - Keep counters, styles, observers, timers, and the realm within their instance
   lifetime. Disposal must restore the shell source.
-- Keep exports, the bundle patch, and locale metadata aligned through
-  [package.json](package.json). Runtime toolbar dictionaries live in the client.
+- Keep exports, [LICENSE](LICENSE), the bundle patch, bounded DSH compatibility
+  (`engines.dsh` and `dsh.compatibility` with `<upper-0` ceilings),
+  `peerDependencies` (aligned with `dsh.client.inject`, Host services, and
+  `@deepseek-ai/*` references), and locale metadata aligned through
+  [package.json](package.json). Keep `@local/visual-renderer` and
+  `"private": true` intact so existing profile links remain valid. Runtime
+  toolbar dictionaries live in the client.
 
 ## Read for the change
 
