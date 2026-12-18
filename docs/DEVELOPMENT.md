@@ -13,10 +13,10 @@ pnpm install --frozen-lockfile --ignore-scripts
 scripts/setup-hooks
 ```
 
-[The installer](../scripts/setup-hooks.mjs) links the hooks into Git's default
-hook directory. It does not write Git configuration or replace custom hooks.
-If setup reports a conflict, inspect the effective hooks path and existing files.
-After moving the checkout, run setup again because links target that checkout.
+[scripts/setup-hooks](../scripts/setup-hooks) sets local `core.hooksPath` to
+`.githooks` once per clone, verifies executable entrypoints, warns on a
+worktree `core.hooksPath` override or missing scanners, and lists active hooks.
+Re-running it is a no-op once configured.
 
 ## Native validation
 
