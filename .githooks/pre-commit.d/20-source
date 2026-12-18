@@ -1,8 +1,55 @@
 #!/bin/sh
-# Validate the exact index so partial commits cannot hide invalid source.
+# Validate the exact index snapshot so partial commits and dirty worktrees
+# cannot hide invalid source or bypass staged checker edits.
 set -eu
+
 # shellcheck source-path=SCRIPTDIR source=../lib/helpers.sh
 . "${HOOK_HELPERS:?run from installed hooks}"
+
 CHECK_TIMEOUT_SECONDS=120
-staged_git diff --cached --check
-run_step 'staged source format and lint' "$CHECK_TIMEOUT_SECONDS" node scripts/check.mjs staged
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/hook-source.XXXXXX") || exit 1
+# Remove only the mktemp directory this hook created, never a computed parent.
+cleanup() {
+	case "$tmp" in
+	*/hook-source.*) rm -rf -- "$tmp" ;;
+	esac
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+
+# Refuse staged symlinks before checking anything out of the index so checks
+# cannot escape the snapshot tree, even on typechanges.
+stage_dump="$tmp/stage"
+stage_lines="$tmp/stage-lines"
+staged_git ls-files --stage -z >"$stage_dump" || exit 1
+tr '\n\0' ' \n' <"$stage_dump" >"$stage_lines" || exit 1
+symlink_rc=0
+grep -q '^120000 ' "$stage_lines" || symlink_rc=$?
+if [ "$symlink_rc" -eq 0 ]; then
+	echo "pre-commit: $(basename -- "$0"): staged symlinks are not allowed" >&2
+	exit 1
+elif [ "$symlink_rc" -ne 1 ]; then
+	echo "pre-commit: $(basename -- "$0"): failed to inspect staged index" >&2
+	exit 1
+fi
+
+staged_list="$tmp/staged"
+staged_git diff --cached --name-only -z >"$staged_list" || exit 1
+[ -s "$staged_list" ] || exit 0
+
+staged_git diff --cached --check || exit 1
+
+mkdir -p "$tmp/root"
+staged_git checkout-index --all --prefix="$tmp/root/" || exit 1
+git_dir=$(git rev-parse --path-format=absolute --git-dir)
+
+# Wrap cd, GIT_DIR, and GIT_INDEX_FILE in a helper so checks read the
+# staged index from the snapshot tree instead of the dirty worktree.
+# shellcheck disable=SC2329 # invoked by name via run_step
+run_in_root() {
+	(cd "$tmp/root" && GIT_DIR="$git_dir" GIT_INDEX_FILE="$PROJECT_HOOK_INDEX_FILE" "$@")
+}
+
+run_step 'staged source format and lint' "$CHECK_TIMEOUT_SECONDS" run_in_root node scripts/check.mjs staged

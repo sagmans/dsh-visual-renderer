@@ -1,8 +1,6 @@
 #!/bin/sh
-# Validate the exact index so partial commits cannot hide invalid source.
+# Reuse the pre-commit index-snapshot guard so merge commits validate the
+# staged index identically without duplicating snapshot scaffolding.
 set -eu
-# shellcheck source-path=SCRIPTDIR source=../lib/helpers.sh
-. "${HOOK_HELPERS:?run from installed hooks}"
-CHECK_TIMEOUT_SECONDS=120
-staged_git diff --cached --check
-run_step 'staged source format and lint' "$CHECK_TIMEOUT_SECONDS" node scripts/check.mjs staged
+
+exec "$(dirname -- "$0")/../pre-commit.d/20-source" "$@"
