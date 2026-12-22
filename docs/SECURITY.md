@@ -12,9 +12,16 @@ Revalidation avoids a stale dependency at an unchanged URL.
 ## Opaque Mermaid realm
 
 [The browser](../client.js) treats all diagram source as untrusted.
+The parent shell fetches the fixed library asset same-origin with a bounded
+timeout, size cap, and JavaScript content-type check, keeping host route
+authentication fail-closed.
 The Mermaid iframe permits scripts but has no same-origin permission.
-Its content policy denies resources by default.
-Only the fixed library script and trusted bootstrap receive script nonces.
+Its content policy denies resources by default and permits only the bootstrap
+nonce.
+The bootstrap removes its own script element before signaling `boot`, then
+accepts the library text once over the private channel, discards the nonce,
+and executes it via a one-shot `<script>` element whose `nonce` attribute is
+cleared and element removed in `finally`.
 Diagram source crosses through messages, never frame HTML.
 Replies require both the expected Window and the private channel.
 Queue, message, source, output, and time bounds live beside the realm policy.

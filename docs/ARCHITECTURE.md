@@ -47,6 +47,9 @@ The source/diagram choice survives a successful redraw.
 ## Rendering realm and page insertion
 
 One opaque iframe isolates Mermaid's library DOM effects from the shell.
+The parent fetches the fixed library script same-origin so authenticated host
+routes and `Sec-Fetch-Site` checks remain intact, then sends the source once to
+the booted iframe and releases its parent-side copy.
 The realm serializes requests because Mermaid initialization changes shared state.
 Each request supplies its own configuration before rendering.
 Bounded messages and timers limit queued asynchronous work.

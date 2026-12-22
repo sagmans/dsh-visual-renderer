@@ -63,22 +63,26 @@ explains the boundaries and their limits.
 
 ## Compatibility
 
-| Requirement | Value                                              |
-| ----------- | -------------------------------------------------- |
-| DSH range   | `>=0.2.2-rc.1 <0.3.0-0` (verified on `0.2.2-rc.5`) |
-| Profiles    | `web`, `desktop`                                   |
-| Node.js     | `>=22.12.0`                                        |
+| Requirement | Value                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| DSH range   | `>=0.2.2-rc.1 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0` (verified on `0.2.2-rc.5`, `0.3.0-rc.4`)        |
+| Profiles    | `web`, `desktop`                                                                                   |
+| Node.js     | `>=22.12.0`                                                                                        |
 
 DSH enforces `engines.dsh` before loading the bundle and refuses incompatible
 runtimes unless an explicit exact-version exemption is granted. See
 [package.json](package.json) for the authoritative manifest declarations.
 Runtime peers are supplied by the active DSH profile:
 
-- `@deepseek-ai/cordis` (`>=4.0.5 <4.2.0-0`)
-- `@deepseek-ai/dsh-host-webserver` (`>=0.2.2-rc.1 <0.3.0-0`)
-- `@deepseek-ai/dsh-client-locale` (`>=0.2.2-rc.1 <0.3.0-0`)
-- `@deepseek-ai/dsh-client-ui-theme` (`>=0.2.2-rc.1 <0.3.0-0`)
-- `@deepseek-ai/dsh-client-ui-chat` (`>=0.2.2-rc.1 <0.3.0-0`)
+- `@deepseek-ai/cordis` (`>=4.0.5 <4.3.0-0`)
+- `@deepseek-ai/dsh-host-webserver`
+  (`>=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`)
+- `@deepseek-ai/dsh-client-locale`
+  (`>=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`)
+- `@deepseek-ai/dsh-client-ui-theme`
+  (`>=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`)
+- `@deepseek-ai/dsh-client-ui-chat`
+  (`>=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`)
 
 ## Enable, disable, remove
 

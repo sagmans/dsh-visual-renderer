@@ -1,13 +1,13 @@
 {
   "name": "@local/visual-renderer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.2",
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "description": "Render Mermaid diagrams and SVG graphics inside DeepSeek Harness session transcripts.",
   "exports": {
@@ -27,11 +27,11 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0-0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.2.2-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-theme": ">=0.2.2-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-chat": ">=0.2.2-rc.1 <0.3.0-0"
+    "@deepseek-ai/cordis": ">=4.0.5 <4.3.0-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-theme": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-chat": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
@@ -47,9 +47,10 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.2.2-rc.1 <0.3.0-0",
+      "dsh": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
       "dshReleases": {
-        "0.2.2-rc.5": "compatible"
+        "0.2.2-rc.5": "compatible",
+        "0.3.0-rc.4": "compatible"
       },
       "profiles": [
         "web",

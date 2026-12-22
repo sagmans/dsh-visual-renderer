@@ -300,6 +300,8 @@
   const REALM_RENDER_TIMEOUT_MS = 20_000;
   const MAX_REALM_PENDING = 16;
   const MAX_RENDERED_SVG_CHARS = 2_000_000;
+  const MAX_LIBRARY_SOURCE_CHARS = 10_000_000;
+  const ALLOWED_JS_CONTENT_TYPES = new Set(['text/javascript', 'application/javascript']);
   const MAX_REALM_MESSAGE_CHARS = 120_000;
   const REALM_FRAME_STYLE =
     'position:fixed;left:-10000px;top:0;width:1024px;height:768px;visibility:hidden;pointer-events:none;border:0';
@@ -883,12 +885,81 @@
     runtime.styleElement = null;
   };
 
-  /** The trusted bootstrap receives policy, never interpolated diagram source. */
-  const mermaidRealmBootstrap = function mermaidRealmBootstrap(policy) {
+  /**
+   * Fetch the fixed host-served Mermaid bundle same-origin so authenticated host
+   * routes and `Sec-Fetch-Site` checks pass without weakening iframe isolation.
+   * Callers own the abort signal and timeout budget.
+   */
+  const fetchLibrarySource = async function fetchLibrarySource(path, signal) {
+    const response = await fetch(new URL(path, document.baseURI), {
+      credentials: 'same-origin',
+      redirect: 'error',
+      signal,
+    });
+    if (!response.ok) {
+      void response.body?.cancel();
+      throw new Error(`visual-renderer: asset request failed (${response.status})`);
+    }
+    const contentType = (response.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
+    if (!ALLOWED_JS_CONTENT_TYPES.has(contentType)) {
+      void response.body?.cancel();
+      throw new Error('visual-renderer: unexpected asset content-type');
+    }
+    const contentLength = Number(response.headers.get('content-length') ?? '');
+    if (Number.isFinite(contentLength) && contentLength > MAX_LIBRARY_SOURCE_CHARS) {
+      void response.body?.cancel();
+      throw new Error('visual-renderer: asset size out of bounds');
+    }
+    const text = await response.text();
+    if (text.length === 0 || text.length > MAX_LIBRARY_SOURCE_CHARS) {
+      throw new Error('visual-renderer: asset size out of bounds');
+    }
+    return text;
+  };
+
+  /** Validate untrusted render requests against channel policy before queuing. */
+  const isValidRenderRequest = function isValidRenderRequest(request, policy, queued) {
+    return (
+      request.type === 'render' &&
+      typeof request.id === 'string' &&
+      typeof request.source === 'string' &&
+      request.source.length <= policy.maxSource &&
+      queued < policy.maxPending &&
+      typeof request.renderId === 'string' &&
+      /^dsh-visual-mermaid-\d+$/u.test(request.renderId) &&
+      typeof request.config === 'object' &&
+      request.config !== null
+    );
+  };
+
+  /** The trusted bootstrap receives policy and a one-shot nonce, never model text. */
+  const mermaidRealmBootstrap = function mermaidRealmBootstrap(policy, initNonce, validateRender) {
+    document.currentScript?.remove();
     const parentWindow = globalThis.parent;
     let queued = 0;
     let queue = Promise.resolve();
+    let loaded = false;
+    let scriptNonce = initNonce;
     const send = (message) => parentWindow.postMessage({ channel: policy.channel, ...message }, '*');
+    const loadLibrary = (source) => {
+      if (scriptNonce === null) return;
+      if (typeof source !== 'string' || source.length === 0 || source.length > policy.maxLibrarySource) return;
+      const nonce = scriptNonce;
+      scriptNonce = null;
+      const script = document.createElement('script');
+      script.nonce = nonce;
+      script.textContent = source;
+      try {
+        document.head.append(script);
+        loaded = Boolean(globalThis.mermaid);
+        send({ type: loaded ? 'ready' : 'unavailable' });
+      } catch {
+        send({ type: 'unavailable' });
+      } finally {
+        script.nonce = '';
+        script.remove();
+      }
+    };
     const run = async (request) => {
       try {
         const library = globalThis.mermaid;
@@ -908,16 +979,17 @@
     };
     globalThis.addEventListener('message', (event) => {
       const request = event.data;
-      if (event.source !== parentWindow || request?.channel !== policy.channel || request.type !== 'render') return;
-      if (typeof request.id !== 'string' || typeof request.source !== 'string') return;
-      if (request.source.length > policy.maxSource || queued >= policy.maxPending) return;
-      if (typeof request.renderId !== 'string' || !/^dsh-visual-mermaid-\d+$/u.test(request.renderId)) return;
-      if (typeof request.config !== 'object' || request.config === null) return;
+      if (event.source !== parentWindow || request?.channel !== policy.channel) return;
+      if (request.type === 'load') {
+        loadLibrary(request.source);
+        return;
+      }
+      if (!loaded || !validateRender(request, policy, queued)) return;
       queued += 1;
       queue = queue.then(() => run(request));
     });
-    // The static external script precedes this bootstrap, so ready means loaded.
-    send({ type: globalThis.mermaid ? 'ready' : 'unavailable' });
+    // Wait until this listener is attached before the parent posts the library source.
+    send({ type: 'boot' });
   };
 
   /** Secure channels must not be guessable by sibling frames or transcript code. */
@@ -928,22 +1000,21 @@
     ).join('');
   };
 
-  /** Only trusted package URLs and bootstrap text enter srcdoc, never model text. */
-  const realmDocument = function realmDocument(spec, channel, nonce) {
+  /** Only the bootstrap script enters srcdoc; the library arrives after `boot`. */
+  const realmDocument = function realmDocument(channel, nonce) {
     const policy = {
       channel,
       maxSource: MAX_MERMAID_SOURCE_CHARS,
       maxOutput: MAX_RENDERED_SVG_CHARS,
       maxPending: MAX_REALM_PENDING,
+      maxLibrarySource: MAX_LIBRARY_SOURCE_CHARS,
     };
-    const bootstrap = `(${mermaidRealmBootstrap.toString()})(${JSON.stringify(policy)});`;
-    const asset = new URL(spec.path, document.baseURI).href.replace(/&/gu, '&amp;').replace(/"/gu, '&quot;').replace(
-      /</gu,
-      '&lt;',
-    );
+    const bootstrap = `(${mermaidRealmBootstrap.toString()})(${JSON.stringify(policy)},${
+      JSON.stringify(nonce)
+    },${isValidRenderRequest.toString()});`;
     const csp =
       `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
-    return `<meta http-equiv="Content-Security-Policy" content="${csp}"><script nonce="${nonce}" src="${asset}"></script><script nonce="${nonce}">${bootstrap}</script>`;
+    return `<meta http-equiv="Content-Security-Policy" content="${csp}"><script nonce="${nonce}">${bootstrap}</script>`;
   };
 
   /** One opaque realm owns all library DOM effects and is destroyed on timeout. */
@@ -956,12 +1027,15 @@
       this.listener = null;
       this.readyTimer = 0;
       this.rejectReady = null;
+      this.abortController = null;
     }
 
     /** The proxy keeps the existing renderer interface without a parent global. */
     load(logFailure) {
       if (this.ready !== null) return this.ready;
       const channel = realmNonce();
+      const abortController = new AbortController();
+      this.abortController = abortController;
       const frame = document.createElement('iframe');
       this.frame = frame;
       frame.setAttribute('sandbox', 'allow-scripts');
@@ -980,11 +1054,35 @@
       };
       this.ready = new Promise((resolve, reject) => {
         this.rejectReady = reject;
-        this.listener = (event) => this.onMessage(event, frame, channel, resolve, proxy);
+        let pendingSource = null;
+        this.listener = (event) => {
+          const message = event.data;
+          if (event.source !== frame.contentWindow || message?.channel !== channel) return;
+          if (message.type === 'boot') {
+            if (pendingSource === null) return;
+            const source = pendingSource;
+            pendingSource = null;
+            try {
+              frame.contentWindow.postMessage({ channel, type: 'load', source }, '*');
+            } catch (error) {
+              this.fail('message-failed', error);
+            }
+            return;
+          }
+          this.onMessage(event, frame, channel, resolve, proxy);
+        };
         globalThis.addEventListener('message', this.listener);
         this.readyTimer = globalThis.setTimeout(() => this.fail('library-timeout'), REALM_LOAD_TIMEOUT_MS);
-        frame.srcdoc = realmDocument(this.spec, channel, realmNonce());
-        document.body.append(frame);
+        fetchLibrarySource(this.spec.path, abortController.signal)
+          .then((source) => {
+            if (abortController.signal.aborted) return;
+            pendingSource = source;
+            frame.srcdoc = realmDocument(channel, realmNonce());
+            document.body.append(frame);
+          })
+          .catch((error) => {
+            if (!abortController.signal.aborted) this.fail('library-unavailable', error);
+          });
       }).catch((error) => {
         logFailure('Mermaid realm unavailable', error);
         throw error;
@@ -999,6 +1097,7 @@
       if (message.type === 'ready') {
         clearTimeout(this.readyTimer);
         this.readyTimer = 0;
+        this.abortController = null;
         this.rejectReady = null;
         resolve(proxy);
         return;
@@ -1044,14 +1143,20 @@
     }
 
     /** Removing the realm also stops work whose timer expired mid-render. */
-    fail(reason) {
-      this.unload(new Error(`visual-renderer: ${reason}`));
+    fail(reason, cause) {
+      const error = cause === undefined
+        ? new Error(`visual-renderer: ${reason}`)
+        : new Error(`visual-renderer: ${reason}`, { cause });
+      this.unload(error);
     }
 
     /** Disposal rejects every waiter before releasing the Window and listener. */
     unload(error = new Error('visual-renderer: renderer disposed')) {
       clearTimeout(this.readyTimer);
       this.readyTimer = 0;
+      const abortController = this.abortController;
+      this.abortController = null;
+      abortController?.abort();
       this.rejectReady?.(error);
       this.rejectReady = null;
       for (const request of this.pending.values()) {
